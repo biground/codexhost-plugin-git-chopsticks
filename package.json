@@ -1,0 +1,14 @@
+{
+  "name": "codexhost-plugin-git-chopsticks",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "CodexHost v2 extension: Fork-inspired Git commit graph, inline diff, working tree changes, and Composer status pill.",
+  "scripts": {
+    "assets": "node scripts/generate-assets.mjs",
+    "build": "node scripts/build-zip.mjs",
+    "hot-reload": "node scripts/hot-reload.mjs",
+    "test": "node --test tests/plugin.test.mjs"
+  }
+}

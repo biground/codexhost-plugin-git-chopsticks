@@ -1,0 +1,40 @@
+{
+  "manifestVersion": 2,
+  "id": "git-chopsticks",
+  "name": {
+    "en": "Git Chopsticks",
+    "zh-CN": "Git 筷子"
+  },
+  "version": "1.0.0",
+  "description": {
+    "en": "Fork-inspired Git commit graph, commit diff, working tree changes, and Composer status pill for CodexHost.",
+    "zh-CN": "致敬 Fork 布局的 CodexHost Git 插件：提供多泳道提交树、Commit 行内 Diff、工作区变更、Submodules/Worktrees 导航与底部 Git 状态胶囊。"
+  },
+  "details": {
+    "en": "## Features\n\n- **Composer Status Pill & Recent Commits Popover (Web)**: Displays `[branch* ↓↑]` directly beside the Composer dock; click to inspect the latest 10 commits (with right-click Copy Hash / Info menu) or jump straight into the full Git tree in the right sidebar.\n- **Fork-Inspired Three-Pane Layout (Desktop & Web)**: Resizable left navigation sidebar (Worktrees, collapsible Branches/Remotes folders with Pin/Filter/Hide actions, Tags, Stashes, Submodules), compact multi-lane commit graph with author avatars & dates, and bottom `Commit | Changes` detail pane with inline expandable diffs and `Expand All`.\n- **VS Code Dark+ / Light+ Theme**: Clean classic VS Code interface palette while keeping vivid multi-lane branch graph colors in both dark and light modes.\n- **Read-Only Working Tree & Multi-Repo Discovery**: Browse Staged, Unstaged, and Untracked diffs safely, and auto-discover child Git repositories when opened in a multi-repo parent workspace.\n\n## How to Use\n\n1. Enable **Git Chopsticks** in **Plugins**.\n2. In Web, click the Git status pill in the Composer dock (or the right-sidebar top bar button / `Ctrl+Alt+G`), or open the **Git Chopsticks** tab at the top of the Plugins workspace.\n3. In Desktop, open **Settings → Plugin Pages → Git Chopsticks** (or click **Open Page** in Plugin Details).",
+    "zh-CN": "## 核心功能\n\n- **Composer 底部 Git 状态胶囊与最近 10 条提交浮层（Web）**：在对话框底部状态栏展示 `[分支* ↓↑]` 状态；点击展开最近 10 条提交（支持右键复制完整 Hash / 短 Hash / 提交信息 Info / 分支名），点右上角图标或任意提交直达右侧栏完整 Git 树。\n- **致敬 Fork 的三区布局（Desktop & Web）**：左侧树状导航栏（Worktrees、按 `/` 折叠的 Branches / Remotes 目录树及 `Pin / Filter / Hide` 按钮、Tags、Stashes、Submodules），右上高密度多泳道提交树（作者头像方块、SHA、时间、未提交变更虚拟节点与字面量信息/作者搜索），右下 `Commit | Changes` 详情区支持行内展开 Diff 与一键 `Expand All`。\n- **VS Code Dark+ / Light+ 经典配色**：界面采用传统 VS Code 暗色/亮色配色方案，同时保留双主题下明快通透的 8 色分叉树泳道。\n- **多仓库父目录自动发现与安全只读**：在包含多个子仓库的父目录自动识别并支持顶部一键切换；所有 Git 查询均走安全只读 `execFile`。\n\n## 使用方式\n\n1. 在 **插件** 页面导入并启用 **Git 筷子（Git Chopsticks）**。\n2. 在 Web 端点击对话框底部状态栏的 Git 胶囊、右侧栏顶栏图标（或按 `Ctrl+Alt+G`），也可从「插件」工作区顶部切页栏打开独立页面。\n3. 在 Desktop 端通过「设置 → 插件页面 → Git 筷子」或插件详情中的「打开页面」使用。"
+  },
+  "author": "biground",
+  "repository": "https://github.com/biground/codexhost-plugin-git-chopsticks",
+  "categories": ["tools", "workflow"],
+  "icon": "assets/icon.png",
+  "screenshots": ["assets/preview.png"],
+  "page": {
+    "apiVersion": 1,
+    "entry": "page/index.mjs",
+    "style": "page/style.css",
+    "title": {
+      "en": "Git Chopsticks",
+      "zh-CN": "Git 筷子"
+    }
+  },
+  "web": {
+    "apiVersion": 1,
+    "entry": "web/index.mjs",
+    "style": "web/style.css"
+  },
+  "backend": {
+    "apiVersion": 1,
+    "entry": "backend/index.mjs"
+  }
+}
