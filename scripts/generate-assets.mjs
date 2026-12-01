@@ -1,7 +1,7 @@
 /**
  * Zero-dependency PNG generator for assets/icon.png and assets/preview.png.
  */
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { deflateSync } from "node:zlib";
@@ -271,10 +271,14 @@ const assetsDir = resolve(ROOT, "assets");
 mkdirSync(assetsDir, { recursive: true });
 
 const iconPng = generateIcon();
-const previewPng = generatePreview();
-
 writeFileSync(resolve(assetsDir, "icon.png"), iconPng);
-writeFileSync(resolve(assetsDir, "preview.png"), previewPng);
-
 console.log(`Generated assets/icon.png (${iconPng.length} bytes)`);
-console.log(`Generated assets/preview.png (${previewPng.length} bytes)`);
+
+const previewPath = resolve(assetsDir, "preview.png");
+if (!existsSync(previewPath) || process.argv.includes("--overwrite-preview")) {
+  const previewPng = generatePreview();
+  writeFileSync(previewPath, previewPng);
+  console.log(`Generated assets/preview.png (${previewPng.length} bytes)`);
+} else {
+  console.log("Preserved existing assets/preview.png");
+}
