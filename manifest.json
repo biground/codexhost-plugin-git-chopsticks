@@ -5,7 +5,7 @@
     "en": "Git Chopsticks",
     "zh-CN": "Git 筷子"
   },
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": {
     "en": "Fork-inspired Git commit graph, commit diff, working tree changes, and Composer status pill for CodexHost.",
     "zh-CN": "致敬 Fork 布局的 CodexHost Git 插件：提供多泳道提交树、Commit 行内 Diff、工作区变更、Submodules/Worktrees 导航与底部 Git 状态胶囊。"
