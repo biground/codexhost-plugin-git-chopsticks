@@ -117,13 +117,21 @@ export function computeGraphLayout(commits) {
       }
     }
 
-    const rowLaneCount = Math.max(
-      lane + 1,
-      lanes.length,
-      ...incoming.map((e) => Math.max(e.fromLane, e.toLane) + 1),
-      ...outgoing.map((e) => Math.max(e.fromLane, e.toLane) + 1),
-      ...passThrough.map((p) => p.lane + 1),
-    );
+    let rowLaneCount = Math.max(lane + 1, lanes.length);
+    for (let i = 0; i < incoming.length; i += 1) {
+      const e = incoming[i];
+      const m = (e.fromLane > e.toLane ? e.fromLane : e.toLane) + 1;
+      if (m > rowLaneCount) rowLaneCount = m;
+    }
+    for (let i = 0; i < outgoing.length; i += 1) {
+      const e = outgoing[i];
+      const m = (e.fromLane > e.toLane ? e.fromLane : e.toLane) + 1;
+      if (m > rowLaneCount) rowLaneCount = m;
+    }
+    for (let i = 0; i < passThrough.length; i += 1) {
+      const m = passThrough[i].lane + 1;
+      if (m > rowLaneCount) rowLaneCount = m;
+    }
     if (rowLaneCount > maxLanes) maxLanes = rowLaneCount;
 
     rows.push({

@@ -519,8 +519,8 @@ export function mountGitGraphView(container, options) {
       svgEl("path", { d: "M6 3v10" }),
     ),
   );
-  const refreshBtn = button("cxgg-btn cxgg-btn-icon", () => void loadOverview(), createRefreshIcon(13));
-  const repoRefresh = button("cxgg-btn cxgg-btn-icon", () => void loadOverview(), createRefreshIcon(13));
+  const refreshBtn = button("cxgg-btn cxgg-btn-icon", () => void loadOverview({ force: true }), createRefreshIcon(13));
+  const repoRefresh = button("cxgg-btn cxgg-btn-icon", () => void loadOverview({ force: true }), createRefreshIcon(13));
   const closeBtn = onClose ? button("cxgg-btn", onClose) : null;
   const sidebar = el("aside", { className: "cxgg-sidebar" },
     el("div", { className: "cxgg-repo-bar" },
@@ -821,7 +821,7 @@ export function mountGitGraphView(container, options) {
     }
   }
 
-  async function loadOverview({ append = false } = {}) {
+  async function loadOverview({ append = false, force = false } = {}) {
     if (isInactive() || (append && (state.loading || state.loadingMore))) return;
     const reqId = ++overviewReqId;
     const cwd = state.cwd;
@@ -847,6 +847,7 @@ export function mountGitGraphView(container, options) {
         branch: state.branchFilter,
         ...(branches.length ? { branches } : {}),
         ...(hiddenBranches.length ? { hiddenBranches } : {}),
+        ...(force ? { force: true } : {}),
         search,
         limit: 120,
         skip: append ? state.commits.length : 0,
@@ -1479,7 +1480,56 @@ export function mountGitGraphView(container, options) {
       }
       if (collapse || state.commitDiffs.get(file.path)?.loading) renderInlineDiff(file);
     }
-    for (const [file, entry] of pending) await loadCommitDiff(detail.hash, file, entry);
+    if (pending.length === 0) return;
+
+    const remaining = [];
+    let batchSupported = pending.length > 1;
+    const BATCH_SIZE = 12;
+    for (let i = 0; i < pending.length && batchSupported; i += BATCH_SIZE) {
+      if (isInactive()) return;
+      const chunk = pending.slice(i, i + BATCH_SIZE);
+      try {
+        const batch = await invoke("git.commitDiffs", {
+          cwd: state.cwd,
+          hash: detail.hash,
+          files: chunk.map(([file]) => ({ path: file.path, oldPath: file.oldPath ?? null })),
+        });
+        if (!batch || typeof batch !== "object" || !batch.diffs || typeof batch.diffs !== "object") {
+          batchSupported = false;
+          remaining.push(...pending.slice(i));
+          break;
+        }
+        for (const [file, entry] of chunk) {
+          if (isInactive() || state.commitDiffs.get(file.path) !== entry) continue;
+          if (Object.hasOwn(batch.diffs, file.path)) {
+            const diff = batch.diffs[file.path];
+            state.commitDiffs.set(file.path, {
+              diffText: diff.diff,
+              truncated: diff.truncated,
+              binary: diff.binary,
+            });
+            if (commitsTabActive()) renderInlineDiff(file);
+          } else {
+            remaining.push([file, entry]);
+          }
+        }
+      } catch {
+        batchSupported = false;
+        remaining.push(...pending.slice(i));
+        break;
+      }
+    }
+    if (!batchSupported && remaining.length === 0) remaining.push(...pending);
+
+    // Bounded concurrency (max 4) stays well under CodexHost's 32 in-flight backend call limit.
+    let cursor = 0;
+    const workers = Array.from({ length: Math.min(4, remaining.length) }, async () => {
+      while (cursor < remaining.length && !isInactive()) {
+        const [file, entry] = remaining[cursor++];
+        await loadCommitDiff(detail.hash, file, entry);
+      }
+    });
+    await Promise.all(workers);
   }
 
   function renderCommitCard(zh) {

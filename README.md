@@ -16,12 +16,12 @@ Fork-inspired **Git Commit Graph**, **Inline Commit Diff**, **Working Tree Chang
 
 ```bash
 npm run assets      # Generate assets/icon.png & assets/preview.png
-npm run build       # Pack dist/git-chopsticks-1.0.1.zip (manifest.json at ZIP root)
-npm test            # Run 27 backend, UI, and manifest tests
+npm run build       # Pack dist/git-chopsticks-1.0.2.zip (manifest.json at ZIP root)
+npm test            # Run 29 backend, UI, and manifest tests
 npm run hot-reload  # Hot-update into running local CodexHost Runtime
 ```
 
 ## Install
 
-1. Download `git-chopsticks-1.0.1.zip` from [GitHub Releases](https://github.com/biground/codexhost-plugin-git-chopsticks/releases) (or import directly via GitHub `biground/codexhost-plugin-git-chopsticks` in CodexHost).
+1. Download `git-chopsticks-1.0.2.zip` from [GitHub Releases](https://github.com/biground/codexhost-plugin-git-chopsticks/releases) (or import directly via GitHub `biground/codexhost-plugin-git-chopsticks` in CodexHost).
 2. In CodexHost Web **Plugins → Import** (or Desktop **Settings → Plugins → Import**), import the `.zip` or GitHub repository and enable **Git Chopsticks**.

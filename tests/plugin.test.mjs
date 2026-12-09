@@ -9,11 +9,14 @@ import { fileURLToPath } from "node:url";
 import {
   GitServiceError,
   activate,
+  disposeBackendCaches,
   getCommitDetails,
   getCommitFileDiff,
+  getCommitFileDiffs,
   getGitOverview,
   getWorkingTreeDiff,
   parseDecorations,
+  parsePorcelainStatusV2Z,
   parsePorcelainStatusZ,
 } from "../backend/index.mjs";
 import { computeGraphLayout } from "../shared/graph-layout.mjs";
@@ -1160,5 +1163,79 @@ describe("codexhost v2 extension: git-graph", () => {
       multiRes.discoveredRepos.map((r) => r.name),
       ["repo-alpha", "repo-beta"],
     );
+  });
+
+  it("parses porcelain v2 status, batches commit diffs, and caps large untracked reads", async (t) => {
+    const v2 = parsePorcelainStatusV2Z(
+      "# branch.oid 1234567\0# branch.head main\0# branch.upstream origin/main\0# branch.ab +2 -1\0" +
+        "1 M. N... 100644 100644 100644 aaa bbb dir with space/a.txt\0" +
+        "2 R. N... 100644 100644 100644 aaa bbb R100 new name.txt\0old name.txt\0" +
+        "? untracked file.txt\0",
+    );
+    assert.equal(v2.currentBranch, "main");
+    assert.equal(v2.ahead, 2);
+    assert.equal(v2.behind, 1);
+    assert.equal(v2.changes.staged.length, 2);
+    assert.equal(v2.changes.staged[0].path, "dir with space/a.txt");
+    assert.equal(v2.changes.staged[1].oldPath, "old name.txt");
+    assert.equal(v2.changes.untracked[0].path, "untracked file.txt");
+
+    const cwd = createEmptyFixtureRepo(t);
+    t.after(() => disposeBackendCaches());
+    writeFileSync(join(cwd, "a.txt"), "alpha\n", "utf8");
+    writeFileSync(join(cwd, "b.txt"), "beta\n", "utf8");
+    git(cwd, ["add", "a.txt", "b.txt"]);
+    git(cwd, ["commit", "-m", "feat: add two files"]);
+    const hash = git(cwd, ["rev-parse", "HEAD"]).trim();
+
+    const batch = await getCommitFileDiffs({ cwd, hash, files: [{ path: "a.txt" }, { path: "b.txt" }] });
+    assert.match(batch.diffs["a.txt"].diff, /\+alpha/);
+    assert.match(batch.diffs["b.txt"].diff, /\+beta/);
+
+    writeFileSync(join(cwd, "large.txt"), "x".repeat(300 * 1024), "utf8");
+    const large = await getWorkingTreeDiff({ cwd, file: "large.txt", section: "untracked" });
+    assert.equal(large.truncated, true);
+    assert.ok(Buffer.byteLength(large.diff, "utf8") < 270 * 1024);
+  });
+
+  it("handles diff.noprefix, tricky paths, log.diffMerges=off, body \\x1e, and broken .git", async (t) => {
+    const cwd = createFixtureRepo(t);
+    t.after(() => disposeBackendCaches());
+
+    // log.diffMerges=off must still return merge commit files and diffs against first parent
+    git(cwd, ["config", "log.diffMerges", "off"]);
+    const mergeHash = git(cwd, ["rev-parse", "HEAD"]).trim();
+    const mergeDetail = await getCommitDetails({ cwd, hash: mergeHash });
+    assert.equal(mergeDetail.files.length, 1);
+    assert.equal(mergeDetail.files[0].path, "feature.txt");
+
+    // diff.noprefix=true + tricky "dir b/a.txt" path + commit body containing \x1e
+    git(cwd, ["config", "diff.noprefix", "true"]);
+    const trickyDir = join(cwd, "dir b");
+    execFileSync("node", ["-e", `require("node:fs").mkdirSync(${JSON.stringify(trickyDir)}, { recursive: true })`]);
+    writeFileSync(join(trickyDir, "a.txt"), "tricky line\n", "utf8");
+    writeFileSync(join(cwd, "plain.txt"), "plain line\n", "utf8");
+    git(cwd, ["add", "dir b/a.txt", "plain.txt"]);
+    git(cwd, ["commit", "-m", "feat: tricky paths", "-m", "before\x1eafter"]);
+    const trickyHash = git(cwd, ["rev-parse", "HEAD"]).trim();
+
+    const trickyDetail = await getCommitDetails({ cwd, hash: trickyHash });
+    assert.equal(trickyDetail.body, "before\x1eafter");
+    assert.ok(trickyDetail.files.some((f) => f.path === "dir b/a.txt"));
+
+    const batch = await getCommitFileDiffs({
+      cwd,
+      hash: trickyHash,
+      files: [{ path: "dir b/a.txt" }, { path: "plain.txt" }],
+    });
+    assert.match(batch.diffs["dir b/a.txt"].diff, /\+tricky line/);
+    assert.match(batch.diffs["plain.txt"].diff, /\+plain line/);
+
+    // Incomplete .git (HEAD without objects) must not be treated as a valid Git repository
+    const brokenDir = mkdtempSync(join(tmpdir(), "cxgg-broken-git-"));
+    t.after(() => rmSync(brokenDir, { recursive: true, force: true }));
+    execFileSync("node", ["-e", `require("node:fs").mkdirSync(${JSON.stringify(join(brokenDir, ".git"))}, { recursive: true })`]);
+    writeFileSync(join(brokenDir, ".git", "HEAD"), "ref: refs/heads/main\n", "utf8");
+    await assert.rejects(() => getGitOverview({ cwd: brokenDir }), { code: "NOT_A_GIT_REPO" });
   });
 });
